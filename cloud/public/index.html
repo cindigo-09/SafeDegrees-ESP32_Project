@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SafeDegrees Live Monitor</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <style>
+    :root {
+      --bg:#0a0b0d; --card:#131518; --card2:#1c1f23; --border:rgba(255,255,255,.08);
+      --text:#f2f3f5; --muted:rgba(242,243,245,.72); --ok:#4ade9b; --hot:#ff6b4a; --cold:#6cc4ff; --accent:#5b9dff;
+      --shadow:0 14px 36px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05);
+    }
+    body.light {
+      --bg:#f2f4f7; --card:#ffffff; --card2:#e9ecf1; --border:rgba(16,20,24,.09);
+      --text:#101418; --muted:rgba(16,20,24,.78); --ok:#0b7f52; --hot:#c93f22; --cold:#1a72bf; --accent:#2f66e0;
+      --shadow:0 10px 28px rgba(52,67,92,.1), inset 0 1px 0 rgba(255,255,255,.8);
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding:28px 20px 48px; min-height:100vh; transition:background .2s,color .2s; }
+    .page { width:100%; max-width:1240px; margin:0 auto; display:grid; gap:28px; }
+    .layout { width:100%; display:grid; grid-template-columns:280px minmax(0,1fr) 280px; gap:20px; align-items:start; }
+    .wrap { width:100%; display:grid; gap:14px; }
+    .side { display:grid; gap:16px; }
+    .docs-section { border-top:1px solid var(--border); margin-top:36px; padding-top:32px; }
+    .docs-grid { display:grid; grid-template-columns:1fr 1.15fr; gap:20px; align-items:start; }
+    @media (max-width: 1060px) {
+      .layout { grid-template-columns:minmax(0,620px); justify-content:center; }
+      .side-left { order:2; }
+      .side-right { order:3; }
+      .docs-grid { grid-template-columns:minmax(0,620px); justify-content:center; }
+    }
+    .head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .brand h1 { margin:0; font-size:20px; letter-spacing:-.02em; }
+    .head-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .pill { font-size:12px; font-weight:700; padding:5px 10px; border-radius:999px; background:var(--card); border:1px solid var(--border); color:var(--muted); }
+    .pill.on { background:rgba(74,222,128,.15); border-color:rgba(74,222,128,.35); color:var(--ok); }
+    .pill.demo { background:rgba(250,204,21,.15); border-color:rgba(250,204,21,.35); color:#eab308; }
+    .icon-btn { padding:6px 11px; font-size:12px; border-radius:999px; background:var(--card); color:var(--text); border:1px solid var(--border); cursor:pointer; font-weight:600; transition:transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease; }
+    .icon-btn:hover { transform:translateY(-1px); border-color:var(--accent); box-shadow:0 4px 12px rgba(37,99,235,.18); }
+    .icon-btn:active { transform:translateY(0); }
+    .icon-btn.on { background:rgba(37,99,235,.2); border-color:#3b82f6; color:#60a5fa; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:var(--shadow); }
+    .side h2 { margin:0 0 10px; font-size:15px; letter-spacing:-.01em; }
+    .side p { margin:0 0 10px; font-size:13px; line-height:1.6; color:var(--muted); text-align:justify; }
+    .side ul { margin:0; padding-left:18px; font-size:13px; line-height:1.65; color:var(--muted); display:grid; gap:4px; }
+    .team-list { list-style:none !important; padding:0 !important; display:grid; gap:8px; }
+    .team-item { display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:10px; background:var(--card2); border:1px solid var(--border); font-size:13px; font-weight:600; color:var(--text); transition:transform .15s ease, border-color .15s ease; }
+    .team-item:hover { transform:translateX(3px); border-color:rgba(59,130,246,.45); }
+    .avatar { width:26px; height:26px; border-radius:999px; background:rgba(37,99,235,.18); color:#60a5fa; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; flex-shrink:0; }
+    .gh-btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:10px 14px; border-radius:10px; background:var(--card2); border:1px solid var(--border); color:var(--text); text-decoration:none; font-size:13px; font-weight:700; transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+    .gh-btn:hover { transform:translateY(-1px); border-color:var(--accent); box-shadow:0 4px 14px rgba(37,99,235,.2); }
+    .apk-btn { margin-top:10px; background:rgba(74,222,128,.14); border-color:rgba(74,222,128,.35); color:var(--ok); }
+    .apk-btn:hover { border-color:var(--ok); box-shadow:0 4px 14px rgba(74,222,128,.2); }
+    .readme-img { display:block; width:100%; height:auto; border-radius:10px; border:1px solid var(--border); background:var(--card2); }
+    .shot-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:10px; }
+    @media (max-width: 520px) { .shot-grid { grid-template-columns:repeat(2, 1fr); } }
+    .shot-item { display:block; text-decoration:none; color:var(--muted); font-size:11.5px; text-align:center; background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:6px; transition:transform .15s ease, border-color .15s ease; }
+    .shot-item:hover { transform:translateY(-1px); border-color:var(--accent); color:var(--text); }
+    .shot-item img { display:block; width:100%; height:auto; border-radius:6px; margin-bottom:4px; }
+    .shot-item b { color:var(--text); }
+    .mini-table { width:100%; border-collapse:collapse; font-size:12px; margin:8px 0 10px; color:var(--muted); }
+    .mini-table th, .mini-table td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--border); }
+    .mini-table th { color:var(--text); font-weight:700; }
+    .ack { margin-top:12px !important; padding:10px 12px; border-radius:10px; background:var(--card2); border:1px solid var(--border); font-size:12.5px; color:var(--text) !important; text-align:left !important; }
+    .banner { display:none; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; border-radius:12px; font-weight:700; font-size:14px; }
+    .banner.HOT { display:flex; background:rgba(251,113,133,.18); border:1px solid rgba(251,113,133,.45); color:var(--hot); }
+    .banner.COLD { display:flex; background:rgba(56,189,248,.18); border:1px solid rgba(56,189,248,.45); color:var(--cold); }
+    .banner.WARN { display:flex; background:rgba(245,158,11,.15); border:1px solid rgba(245,158,11,.4); color:#f59e0b; font-weight:600; font-size:13px; }
+    .silence-btn { background:#dc2626; color:#fff; border:none; border-radius:8px; padding:7px 14px; font-weight:700; cursor:pointer; transition:transform .15s ease, background .15s ease; }
+    .silence-btn:hover { background:#b91c1c; transform:translateY(-1px); }
+    .gauge-wrap { display:flex; flex-direction:column; align-items:center; padding:22px 18px 18px; }
+    .dial-box { position:relative; width:284px; height:264px; display:flex; align-items:center; justify-content:center; }
+    .gauge-svg { width:284px; height:264px; overflow:visible; }
+    .dial-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; padding:12px 38px 0; }
+    .temp { font-size:38px; font-weight:800; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums; }
+    .dial-cap { font-size:11px; color:var(--muted); margin-top:7px; text-align:center; }
+    .status { display:inline-block; margin-top:8px; padding:4px 13px; border-radius:999px; font-weight:700; font-size:12px; letter-spacing:.03em; }
+    .status.NORMAL { background:rgba(74,222,155,.16); color:var(--ok); border:1px solid rgba(74,222,155,.32); }
+    .status.HOT { background:rgba(255,107,74,.18); color:var(--hot); border:1px solid rgba(255,107,74,.38); }
+    .status.COLD { background:rgba(108,196,255,.18); color:var(--cold); border:1px solid rgba(108,196,255,.38); }
+    .meta { display:flex; justify-content:space-around; width:100%; margin:16px 0 12px; padding:14px 8px 2px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); gap:10px 16px; flex-wrap:wrap; }
+    .tabs { display:flex; gap:6px; }
+    .tab { flex:1; padding:9px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--muted); font-weight:700; font-size:13px; cursor:pointer; transition:transform .15s ease, background .15s ease, border-color .15s ease, color .15s ease; }
+    .tab:hover { transform:translateY(-1px); border-color:var(--accent); color:var(--text); }
+    .tab.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .row { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; margin-top:10px; }
+    label { display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+    input { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border); background:var(--card2); color:var(--text); font-size:14px; }
+    button.primary { padding:10px 16px; border-radius:8px; border:none; background:var(--accent); color:#fff; font-weight:700; cursor:pointer; transition:transform .15s ease, background .15s ease, box-shadow .15s ease; }
+    button.primary:hover { background:#1d4ed8; transform:translateY(-1px); box-shadow:0 4px 12px rgba(37,99,235,.28); }
+    .test-row { display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
+    .filter-row { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+    .chip { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid var(--border); background:var(--card2); color:var(--muted); cursor:pointer; transition:transform .15s ease, border-color .15s ease, background .15s ease; }
+    .chip:hover { transform:translateY(-1px); border-color:var(--accent); color:var(--text); }
+    .chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+    .events { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:8px; max-height:260px; overflow-y:auto; }
+    .ev { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:9px 12px; border-radius:8px; background:var(--card2); border:1px solid var(--border); }
+    .ev-tag { font-weight:700; font-size:12px; padding:2px 8px; border-radius:999px; margin-right:8px; }
+    .ev-tag.HOT { background:rgba(251,113,133,.18); color:var(--hot); }
+    .ev-tag.COLD { background:rgba(56,189,248,.18); color:var(--cold); }
+    .ev-tag.NORMAL { background:rgba(74,222,128,.15); color:var(--ok); }
+    .chart-box { width:100%; height:130px; margin-top:10px; background:var(--card2); border:1px solid var(--border); border-radius:10px; padding:8px; }
+    .muted { color:var(--muted); font-size:13px; }
+    .hidden { display:none; }
+    #fxCanvas { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:9999; opacity:0; transition:opacity .45s ease; }
+    body.fx-hot #fxCanvas, body.fx-cold #fxCanvas { opacity:1; }
+    body.fx-hot::after, body.fx-cold::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:9998; transition:opacity .45s ease; }
+    body.fx-hot::after {
+      background:radial-gradient(ellipse at 50% 110%, rgba(255,90,20,.42) 0%, rgba(220,38,38,.18) 42%, transparent 74%),
+                 inset 0 0 90px rgba(239,68,68,.38);
+      animation:ablazePulse 1.4s ease-in-out infinite alternate;
+    }
+    body.fx-cold::after {
+      background:radial-gradient(ellipse at 50% 0%, rgba(186,230,253,.26) 0%, rgba(56,189,248,.16) 45%, transparent 78%),
+                 inset 0 0 95px rgba(125,211,252,.42);
+      animation:blizzardPulse 2.2s ease-in-out infinite alternate;
+    }
+    body.fx-hot .card { border-color:rgba(251,113,133,.45); box-shadow:0 12px 32px rgba(239,68,68,.22); }
+    body.fx-cold .card { border-color:rgba(56,189,248,.45); box-shadow:0 12px 32px rgba(56,189,248,.22); }
+    @keyframes ablazePulse { from { opacity:.72; } to { opacity:1; } }
+    @keyframes blizzardPulse { from { opacity:.68; } to { opacity:1; } }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+  <div class="page">
+  <div class="layout">
+    <aside class="side side-left">
+      <div class="card">
+        <h2>About SafeDegrees</h2>
+        <p><b>SafeDegrees</b> is an IoT water temperature monitoring and alarm system powered by an ESP32 and a waterproof DS18B20 sensor probe.</p>
+        <ul>
+          <li><b>Live Monitoring:</b> Tracks real-time water temperature over local Wi-Fi and cloud sync.</li>
+          <li><b>Smart Alerts:</b> Triggers HOT and COLD alarms with hysteresis to prevent false triggers.</li>
+          <li><b>Multi-Device Audio:</b> Rings on your phone app, web browser, or paired Bluetooth speaker.</li>
+          <li><b>Event Logging:</b> Records threshold transitions and live trend history.</li>
+        </ul>
+        <p style="margin-top:10px">This project can help people who suffer from <b>Dysesthesia</b>, a condition that affects how the body senses temperature where individuals may have an altered sense of temperature on the skin which by warning them before water gets too hot or too cold, helping prevent burns or discomfort.</p>
+        <p class="ack">Built using the knowledge we gained from our instructor,<br>
+          <span style="white-space:nowrap"><b>Ms. Virginia Verdun</b>.</span></p>
+      </div>
+    </aside>
+
+    <main class="wrap">
+    <div class="head">
+      <div class="brand">
+        <img src="/favicon.png" alt="" width="28" height="28" style="border-radius:6px">
+        <h1>SafeDegrees</h1>
+      </div>
+      <div class="head-actions">
+        <button id="themeBtn" class="icon-btn" onclick="toggleTheme()">Light</button>
+        <button id="soundBtn" class="icon-btn" onclick="toggleSound()">Enable Sound</button>
+        <span id="onlinePill" class="pill">Offline</span>
+      </div>
+    </div>
+
+    <div id="ringBanner" class="banner">
+      <span id="ringText">Alarm ringing!</span>
+      <button class="silence-btn" onclick="silenceAlarm()">Silence</button>
+    </div>
+
+    <div id="probeBanner" class="banner WARN" style="display:none">
+      <span>Sensor probe not detected — check DS18B20 wiring &amp; 4.7kΩ resistor.</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('home', this)">Monitor</button>
+      <button class="tab" onclick="showTab('history', this)">History &amp; Chart</button>
+      <button class="tab" onclick="showTab('settings', this)">Settings</button>
+    </div>
+
+    <div id="tab-home" class="card gauge-wrap">
+      <div class="dial-box">
+        <svg class="gauge-svg" viewBox="0 0 260 242">
+          <defs>
+            <radialGradient id="dialGlow" cx="50%" cy="50%" r="50%">
+              <stop id="dialGlowStop" offset="0%" stop-color="var(--ok)" stop-opacity="0.22"/>
+              <stop offset="70%" stop-color="var(--ok)" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="130" cy="126" r="106" fill="url(#dialGlow)"/>
+          <circle cx="130" cy="126" r="96" fill="var(--card2)" stroke="var(--border)" stroke-width="1.5"/>
+          <g id="dialTicks"></g>
+          <text id="gaugeColdLbl" x="54" y="218" text-anchor="middle" fill="var(--cold)" font-size="10.5" font-weight="700">COLD ≤20°</text>
+          <text id="gaugeHotLbl" x="206" y="218" text-anchor="middle" fill="var(--hot)" font-size="10.5" font-weight="700">HOT ≥35°</text>
+        </svg>
+        <div class="dial-center">
+          <div id="temp" class="temp">--.- °C</div>
+          <div id="statusBadge" class="status NORMAL">NORMAL</div>
+          <div id="dialCap" class="dial-cap">Within your alarm range</div>
+        </div>
+      </div>
+      <div id="testRow" class="test-row" style="display:none">
+        <button class="icon-btn" data-test="HOT" onclick="testSound('HOT')">Test Hot</button>
+        <button class="icon-btn" data-test="COLD" onclick="testSound('COLD')">Test Cold</button>
+        <button class="icon-btn" data-test="NORMAL" onclick="testSound('NORMAL')">Test Normal</button>
+        <button class="icon-btn" onclick="toggleDemo()">Exit demo</button>
+      </div>
+      <div class="meta">
+        <span>Sensor: <b id="sensorState">--</b></span>
+        <span>Range: <b id="rangeState">20–35 °C</b></span>
+      </div>
+    </div>
+
+    <div id="tab-history" class="hidden" style="display:none;gap:14px">
+      <div class="card">
+        <b>Live Temperature Trend (last 2 min)</b>
+        <div class="chart-box">
+          <svg id="trendSvg" width="100%" height="100%" viewBox="0 0 500 110" preserveAspectRatio="none">
+            <rect id="safeBand" x="0" y="25" width="500" height="60" fill="rgba(74,222,128,0.10)"/>
+            <polyline id="trendLine" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points=""/>
+          </svg>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <b>Event History</b>
+          <button class="icon-btn" onclick="exportHistoryPdf()">Export PDF</button>
+        </div>
+        <div class="filter-row">
+          <button class="chip active" onclick="setFilter('ALL', this)">All</button>
+          <button class="chip" onclick="setFilter('HOT', this)">Hot</button>
+          <button class="chip" onclick="setFilter('COLD', this)">Cold</button>
+          <button class="chip" onclick="setFilter('NORMAL', this)">Normal</button>
+        </div>
+        <ul id="eventList" class="events"><li class="muted">No events yet.</li></ul>
+      </div>
+    </div>
+
+    <div id="tab-settings" class="hidden" style="display:none;gap:14px">
+      <div class="card">
+        <b>Alarm Thresholds</b>
+        <div class="row">
+          <div><label>Hot (&ge; °C)</label><input id="hotIn" type="number" step="0.5" value="35"></div>
+          <div><label>Cold (&le; °C)</label><input id="coldIn" type="number" step="0.5" value="20"></div>
+          <button class="primary" onclick="saveRange()">Save</button>
+        </div>
+        <div id="saveMsg" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <b>System Info</b>
+        <p class="muted" style="margin:8px 0 0;line-height:1.6">
+          Cloud Endpoint: <code>/data</code> &bull; <code>/events</code> &bull; <code>/set</code><br>
+          Theme &amp; audio preferences are saved in this browser.
+        </p>
+      </div>
+    </div>
+    </main>
+
+    <aside class="side side-right">
+      <div class="card">
+        <h2>Project Team</h2>
+        <p>Designed and developed by:</p>
+        <ul class="team-list">
+          <li class="team-item"><span class="avatar">RO</span>Rozencrantz G. Oñada</li>
+          <li class="team-item"><span class="avatar">LR</span>Lexton Norail Ragasa</li>
+          <li class="team-item"><span class="avatar">MT</span>Marnol Jay Tolo</li>
+          <li class="team-item"><span class="avatar">ET</span>Erickson Tiu</li>
+          <li class="team-item" onclick="toggleDemo()" style="cursor:pointer"><span class="avatar">AM</span>Arlindo Mayor</li>
+          <li class="team-item"><span class="avatar">LA</span>Lurinylle Clark Ardiente</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Source Code &amp; App</h2>
+        <p>Explore the firmware, Flutter app, and cloud dashboard on GitHub, or install the Android APK:</p>
+        <a class="gh-btn" href="https://github.com/cindigo-09/SafeDegrees-ESP32_Project" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          cindigo-09/SafeDegrees-ESP32_Project
+        </a>
+        <a class="gh-btn apk-btn" href="https://github.com/cindigo-09/SafeDegrees-ESP32_Project/releases/latest/download/SafeDegrees.apk" target="_blank" rel="noopener noreferrer">
+          Download Android APK
+        </a>
+      </div>
+    </aside>
+    </div>
+
+    <section class="docs-section">
+      <div class="docs-grid">
+        <div class="side">
+          <div class="card">
+            <h2>Project Overview</h2>
+            <a href="/docs/banner.svg" target="_blank" rel="noopener noreferrer">
+              <img class="readme-img" src="/docs/banner.svg" alt="SafeDegrees: water temperature alarm">
+            </a>
+            <p style="margin-top:12px;margin-bottom:0"><b>SafeDegrees</b> watches water temperature with a waterproof DS18B20 probe and an ESP32. When it gets too hot or too cold, your phone app, web browser, and paired Bluetooth speaker alert you — locally and via cloud.</p>
+          </div>
+          <div class="card">
+            <h2>Quick Setup</h2>
+            <ul>
+              <li><b>ESP32 Wi-Fi:</b> Connect to <code>SafeDegrees-Setup</code> hotspot (<code>192.168.4.1</code>) and save your 2.4 GHz Wi-Fi.</li>
+              <li><b>Web Dashboard:</b> Click <b>Enable Sound</b> for browser alarms.</li>
+              <li><b>Android App:</b> Install <code>SafeDegrees.apk</code> and allow notifications for background buzzer alerts.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h2>Hardware &amp; Wiring</h2>
+            <table class="mini-table">
+              <thead><tr><th>DS18B20 Wire</th><th>ESP32 Pin</th></tr></thead>
+              <tbody>
+                <tr><td>Red</td><td>3V3</td></tr>
+                <tr><td>Black</td><td>GND</td></tr>
+                <tr><td>Yellow (data)</td><td>GPIO 4 + 4.7 kΩ to 3V3</td></tr>
+              </tbody>
+            </table>
+            <a href="/docs/schematic.png" target="_blank" rel="noopener noreferrer">
+              <img class="readme-img" src="/docs/schematic.png" alt="Schematic: DS18B20 on GPIO 4 with a 4.7 kΩ pull-up to 3.3 V">
+            </a>
+          </div>
+        </div>
+        <div class="side">
+          <div class="card">
+            <h2>Mobile App Screenshots</h2>
+            <p>Android 7.0+ app with live gauge, spoken alarms, history chart, and home-screen widget:</p>
+            <div class="shot-grid">
+              <a class="shot-item" href="/docs/screenshots/home.png" target="_blank" rel="noopener noreferrer"><img src="/docs/screenshots/home.png" alt="Home: 3D gauge reading 29.9 °C, Normal"><b>Home</b> · live</a>
+              <a class="shot-item" href="/docs/screenshots/hot-alarm.png" target="_blank" rel="noopener noreferrer"><img src="/docs/screenshots/hot-alarm.png" alt="HOT alarm: 36.5 °C with Stop button"><b>Hot alarm</b></a>
+              <a class="shot-item" href="/docs/screenshots/cold-alarm.png" target="_blank" rel="noopener noreferrer"><img src="/docs/screenshots/cold-alarm.png" alt="COLD alarm: 17.9 °C with falling snow"><b>Cold alarm</b></a>
+              <a class="shot-item" href="/docs/screenshots/history.png" target="_blank" rel="noopener noreferrer"><img src="/docs/screenshots/history.png" alt="History: 2-minute chart and events"><b>History</b></a>
+              <a class="shot-item" href="/docs/screenshots/settings.png" target="_blank" rel="noopener noreferrer"><img src="/docs/screenshots/settings.png" alt="Settings: background alarms"><b>Settings</b></a>
+              <a class="shot-item" href="/docs/screenshots/widget.png" target="_blank" rel="noopener noreferrer"><img src="/docs/screenshots/widget.png" alt="Widget: live on home screen"><b>Widget</b></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let touchedInputs = false;
+    document.getElementById('hotIn').addEventListener('input', () => touchedInputs = true);
+    document.getElementById('coldIn').addEventListener('input', () => touchedInputs = true);
+
+    const sfx = {
+      HOT: new Audio('/sounds/alarm_hothot.wav'),
+      COLD: new Audio('/sounds/alarm_coldcold.wav'),
+      NORMAL: new Audio('/sounds/alarm_temperatureisbacktonormal.wav'),
+    };
+    sfx.HOT.loop = true;
+    sfx.COLD.loop = true;
+
+    let soundEnabled = false;
+    let silencedStatus = null;
+    let prevStatus = 'NORMAL';
+    let playingKey = null;
+    let demoMode = false;
+    let demoPinnedStatus = null;
+    let demoEvents = [];
+    let historyPts = [];
+    let eventFilter = 'ALL';
+    let lastEvents = [];
+    let lastEventCount = -1;
+
+    if (localStorage.getItem('sd_theme') === 'light') {
+      document.body.classList.add('light');
+      document.getElementById('themeBtn').textContent = 'Dark';
+    }
+
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('light');
+      localStorage.setItem('sd_theme', isLight ? 'light' : 'dark');
+      document.getElementById('themeBtn').textContent = isLight ? 'Dark' : 'Light';
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-home').style.display = name === 'home' ? 'flex' : 'none';
+      document.getElementById('tab-history').style.display = name === 'history' ? 'grid' : 'none';
+      document.getElementById('tab-settings').style.display = name === 'settings' ? 'grid' : 'none';
+    }
+
+    function setFilter(f, btn) {
+      eventFilter = f;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderEvents();
+    }
+
+    function updateTestButtons() {
+      document.querySelectorAll('#testRow [data-test]').forEach(b => {
+        b.classList.toggle('on', demoMode && b.dataset.test === demoPinnedStatus);
+      });
+    }
+
+    function toggleDemo() {
+      demoMode = !demoMode;
+      document.getElementById('testRow').style.display = demoMode ? 'flex' : 'none';
+      demoPinnedStatus = null;
+      demoEvents = [];
+      historyPts = [];
+      lastEvents = [];
+      lastEventCount = -1;
+      silencedStatus = null;
+      prevStatus = 'NORMAL';
+      stopLooping();
+      sfx.NORMAL.pause();
+      sfx.NORMAL.currentTime = 0;
+      document.getElementById('ringBanner').className = 'banner';
+      updateTestButtons();
+      if (!demoMode) {
+        fetch('/api/demo?status=OFF').catch(() => {});
+        renderEvents();
+        renderChart(Number(document.getElementById('hotIn').value) || 35, Number(document.getElementById('coldIn').value) || 20);
+      }
+      refresh();
+    }
+
+    function stopLooping() {
+      for (const k of ['HOT', 'COLD']) { sfx[k].pause(); sfx[k].currentTime = 0; }
+      playingKey = null;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('soundBtn');
+      btn.textContent = soundEnabled ? 'Sound: On' : 'Enable Sound';
+      btn.className = 'icon-btn' + (soundEnabled ? ' on' : '');
+      if (soundEnabled) {
+        for (const a of Object.values(sfx)) { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+        silencedStatus = null;
+        syncAudio(prevStatus, prevStatus);
+      } else {
+        stopLooping();
+      }
+    }
+
+    function silenceAlarm() {
+      silencedStatus = prevStatus;
+      stopLooping();
+      document.getElementById('ringBanner').className = 'banner';
+      if (demoMode) {
+        fetch('/api/demo?status=OFF').catch(() => {});
+      } else if (prevStatus === 'HOT' || prevStatus === 'COLD') {
+        fetch('/api/silence?status=' + encodeURIComponent(prevStatus)).catch(() => {});
+      }
+    }
+
+    function testSound(kind) {
+      if (!soundEnabled) toggleSound();
+      if (demoMode) {
+        demoPinnedStatus = kind;
+        silencedStatus = null;
+        updateTestButtons();
+        fetch('/api/demo?status=' + encodeURIComponent(kind)).catch(() => {});
+        if (kind === 'NORMAL' && prevStatus === 'NORMAL' && soundEnabled) {
+          sfx.NORMAL.currentTime = 0;
+          sfx.NORMAL.play().catch(() => {});
+        }
+        refresh();
+        return;
+      }
+      stopLooping();
+      sfx.NORMAL.pause(); sfx.NORMAL.currentTime = 0;
+      const clip = sfx[kind];
+      if (!clip) return;
+      const wasLoop = clip.loop;
+      clip.loop = false;
+      clip.currentTime = 0;
+      clip.play().catch(() => {});
+      clip.onended = () => { clip.loop = wasLoop; };
+    }
+
+    function syncAudio(prev, next) {
+      const banner = document.getElementById('ringBanner');
+      if (next === 'HOT' || next === 'COLD') {
+        document.getElementById('ringText').textContent = `${next} alarm is ringing!`;
+        banner.className = (next !== silencedStatus) ? `banner ${next}` : 'banner';
+        if (soundEnabled && next !== silencedStatus && playingKey !== next) {
+          stopLooping();
+          playingKey = next;
+          sfx[next].play().catch(() => {});
+        }
+      } else {
+        banner.className = 'banner';
+        silencedStatus = null;
+        if (playingKey) stopLooping();
+        if (soundEnabled && (prev === 'HOT' || prev === 'COLD')) {
+          sfx.NORMAL.currentTime = 0;
+          sfx.NORMAL.play().catch(() => {});
+        }
+      }
+    }
+
+    function lerpColor(a, b, t) {
+      const k = Math.max(0, Math.min(1, t));
+      return `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`;
+    }
+
+    function smoothStep(e0, e1, x) {
+      const t = Math.max(0, Math.min(1, (x - e0) / Math.max(0.001, e1 - e0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function updateGauge(temp, status, hot = 35, cold = 20) {
+      const light = document.body.classList.contains('light');
+      const cCold = light ? [26, 114, 191] : [108, 196, 255];
+      const cNorm = light ? [11, 127, 82] : [74, 222, 155];
+      const cHot  = light ? [201, 63, 34] : [255, 107, 74];
+      const cOff  = light ? [217, 221, 227] : [42, 46, 52];
+
+      const statusCol = status === 'HOT' ? 'var(--hot)' : status === 'COLD' ? 'var(--cold)' : 'var(--ok)';
+      document.getElementById('dialGlowStop').setAttribute('stop-color', statusCol);
+      document.getElementById('gaugeColdLbl').textContent = `COLD ≤${Math.round(cold)}°`;
+      document.getElementById('gaugeHotLbl').textContent = `HOT ≥${Math.round(hot)}°`;
+
+      const cap = document.getElementById('dialCap');
+      if (typeof temp !== 'number') {
+        cap.textContent = 'No live reading';
+      } else if (status === 'HOT') {
+        cap.textContent = `At or above ${Math.round(hot)}° · alarm on`;
+      } else if (status === 'COLD') {
+        cap.textContent = `At or below ${Math.round(cold)}° · alarm on`;
+      } else {
+        cap.textContent = 'Within your alarm range';
+      }
+
+      // Match Flutter _DialLivePainter: 270° arc from 135° to 405°, scale [cold - 10, hot + 10]
+      const lo = cold - 10;
+      const hi = hot + 10;
+      const n = 45;
+      const step = (hi - lo) / (n - 1);
+      const hasVal = typeof temp === 'number';
+      const focusF = hasVal ? Math.max(0, Math.min(1, (temp - lo) / Math.max(1, hi - lo))) : 0;
+
+      const g = document.getElementById('dialTicks');
+      let svg = '';
+      for (let i = 0; i < n; i++) {
+        const f = i / (n - 1);
+        const t = lo + step * i;
+        const a = Math.PI * 0.75 + Math.PI * 1.5 * f;
+        const toN = smoothStep(cold - 1.5, cold + 1.5, t);
+        const toH = smoothStep(hot - 1.5, hot + 1.5, t);
+        const base = toH > 0
+          ? [cNorm[0] + (cHot[0] - cNorm[0]) * toH, cNorm[1] + (cHot[1] - cNorm[1]) * toH, cNorm[2] + (cHot[2] - cNorm[2]) * toH]
+          : [cCold[0] + (cNorm[0] - cCold[0]) * toN, cCold[1] + (cNorm[1] - cCold[1]) * toN, cCold[2] + (cNorm[2] - cCold[2]) * toN];
+
+        const on = hasVal ? Math.max(0, Math.min(1, (temp - t) / step + 0.5)) : 0;
+        const d = (f - focusF) * (n - 1) / 1.2;
+        const near = hasVal ? Math.exp(-d * d) : 0;
+        const lit = Math.max(on, near);
+        const dimBase = [cOff[0] + (base[0] - cOff[0]) * 0.35, cOff[1] + (base[1] - cOff[1]) * 0.35, cOff[2] + (base[2] - cOff[2]) * 0.35];
+        const col = lerpColor(dimBase, base, lit);
+
+        const rIn = 84 - 4 * near;
+        const rOut = 102;
+        const x1 = (130 + Math.cos(a) * rIn).toFixed(1);
+        const y1 = (126 + Math.sin(a) * rIn).toFixed(1);
+        const x2 = (130 + Math.cos(a) * rOut).toFixed(1);
+        const y2 = (126 + Math.sin(a) * rOut).toFixed(1);
+        const w = (2.6 * (1 + 0.35 * near)).toFixed(2);
+        svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+      }
+      g.innerHTML = svg;
+    }
+
+    function renderChart(hot, cold) {
+      const line = document.getElementById('trendLine');
+      const band = document.getElementById('safeBand');
+      const minT = Math.min(cold - 5, ...historyPts, 10);
+      const maxT = Math.max(hot + 5, ...historyPts, 45);
+      const span = Math.max(1, maxT - minT);
+      const yOf = (t) => 102 - ((t - minT) / span) * 94;
+      const yHot = yOf(hot), yCold = yOf(cold);
+      band.setAttribute('y', Math.min(yHot, yCold).toFixed(1));
+      band.setAttribute('height', Math.max(4, Math.abs(yCold - yHot)).toFixed(1));
+      if (historyPts.length < 2) { line.setAttribute('points', ''); return; }
+      const pts = historyPts.map((t, i) => `${((i / (historyPts.length - 1)) * 500).toFixed(1)},${yOf(t).toFixed(1)}`).join(' ');
+      line.setAttribute('points', pts);
+      line.style.stroke = prevStatus === 'HOT' ? 'var(--hot)' : prevStatus === 'COLD' ? 'var(--cold)' : 'var(--ok)';
+    }
+
+    function exportHistoryPdf() {
+      const filtered = eventFilter === 'ALL' ? lastEvents : lastEvents.filter(e => e.status === eventFilter);
+      const rows = filtered.slice().reverse().map((e, idx) => {
+        const when = new Date(Date.now() - e.ago).toLocaleString();
+        return `<tr><td>${idx + 1}</td><td><span class="tag ${e.status}">${e.status}</span></td><td>${Number(e.temp).toFixed(1)} °C</td><td>${when}</td></tr>`;
+      }).join('') || '<tr><td colspan="4" style="text-align:center;color:#64748b">No events recorded.</td></tr>';
+
+      const w = window.open('', '_blank', 'width=800,height=650');
+      if (!w) { window.print(); return; }
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>SafeDegrees Event History</title><style>
+        body{font-family:system-ui,Segoe UI,Arial,sans-serif;color:#0f172a;margin:28px}
+        h1{font-size:20px;margin:0 0 4px}
+        .sub{font-size:12px;color:#475569;margin-bottom:16px}
+        table{width:100%;border-collapse:collapse;font-size:13px}
+        th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e2e8f0}
+        th{background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+        .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;font-size:11px}
+        .HOT{background:#fee2e2;color:#b91c1c}.COLD{background:#dbeafe;color:#1d4ed8}.NORMAL{background:#dcfce7;color:#15803d}
+      </style></head><body>
+        <h1>SafeDegrees — Recent Event History</h1>
+        <div class="sub">Exported: ${new Date().toLocaleString()} &bull; Filter: ${eventFilter} &bull; Total Events: ${filtered.length}</div>
+        <table><thead><tr><th>#</th><th>Status</th><th>Temperature</th><th>Time</th></tr></thead><tbody>${rows}</tbody></table>
+      </body></html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => w.print(), 250);
+    }
+
+    function renderEvents() {
+      const list = document.getElementById('eventList');
+      const filtered = eventFilter === 'ALL' ? lastEvents : lastEvents.filter(e => e.status === eventFilter);
+      if (!filtered.length) {
+        list.innerHTML = '<li class="muted">No events yet.</li>';
+        return;
+      }
+      list.innerHTML = filtered.slice().reverse().map(e => {
+        const when = new Date(Date.now() - e.ago).toLocaleTimeString();
+        return `<li class="ev"><span><span class="ev-tag ${e.status}">${e.status}</span>${e.temp.toFixed(1)} °C</span><span class="muted">${when}</span></li>`;
+      }).join('');
+    }
+
+    function nextDemoReading() {
+      const hot = Number(document.getElementById('hotIn').value) || 35;
+      const cold = Number(document.getElementById('coldIn').value) || 20;
+      const s = demoPinnedStatus || 'NORMAL';
+      const t = s === 'HOT' ? Math.max(hot + 2, 37.0)
+        : s === 'COLD' ? Math.min(cold - 2, 18.0)
+        : Number(((hot + cold) / 2).toFixed(1));
+      if (demoPinnedStatus && s !== prevStatus) {
+        demoEvents.push({ id: demoEvents.length + 1, status: s, temp: t, ago: 0 });
+        if (demoEvents.length > 50) demoEvents.shift();
+      }
+      return { online: true, sensor: true, temperature: t, status: s, hot, cold, speaker: false, speakerName: 'Demo' };
+    }
+
+    async function refresh() {
+      const wasDemo = demoMode;
+      try {
+        let d;
+        if (wasDemo) {
+          d = nextDemoReading();
+          lastEvents = demoEvents;
+        } else {
+          d = await (await fetch('/data')).json();
+          if (demoMode !== wasDemo) return;
+          if (d.events !== lastEventCount) {
+            lastEventCount = d.events;
+            const ev = await (await fetch('/events?since=0')).json();
+            if (demoMode !== wasDemo) return;
+            lastEvents = ev.events || [];
+          }
+        }
+
+        const pill = document.getElementById('onlinePill');
+        if (demoMode) {
+          pill.textContent = 'Demo data';
+          pill.className = 'pill demo';
+        } else {
+          pill.textContent = d.online ? 'Live' : 'Offline';
+          pill.className = 'pill' + (d.online ? ' on' : '');
+        }
+
+        const isLive = demoMode || d.online;
+        const nextStatus = isLive ? (d.status || 'NORMAL') : 'NORMAL';
+        const showTemp = isLive && typeof d.temperature === 'number';
+        document.getElementById('temp').textContent = showTemp ? d.temperature.toFixed(1) + ' °C' : '--.- °C';
+        const badge = document.getElementById('statusBadge');
+        badge.textContent = isLive ? nextStatus : 'OFFLINE';
+        badge.className = 'status ' + nextStatus;
+        document.getElementById('sensorState').textContent = isLive ? (d.sensor ? 'Connected' : 'Not detected') : 'Offline';
+        document.getElementById('rangeState').textContent = `${d.cold}–${d.hot} °C`;
+        document.getElementById('probeBanner').style.display = (!demoMode && d.online && !d.sensor) ? 'flex' : 'none';
+
+        if (!touchedInputs) {
+          document.getElementById('hotIn').value = d.hot;
+          document.getElementById('coldIn').value = d.cold;
+        }
+        if (showTemp) {
+          historyPts.push(d.temperature);
+          if (historyPts.length > 60) historyPts.shift();
+        }
+        updateGauge(showTemp ? d.temperature : null, nextStatus, d.hot, d.cold);
+        renderChart(d.hot, d.cold);
+        renderEvents();
+        syncAudio(prevStatus, nextStatus);
+        updateWeatherFx(nextStatus);
+        prevStatus = nextStatus;
+      } catch (_) {}
+    }
+
+    async function saveRange() {
+      const hot = document.getElementById('hotIn').value;
+      const cold = document.getElementById('coldIn').value;
+      if (!demoMode) await fetch(`/set?hot=${encodeURIComponent(hot)}&cold=${encodeURIComponent(cold)}`);
+      touchedInputs = false;
+      document.getElementById('saveMsg').textContent = demoMode ? 'Updated demo range.' : 'Saved — ESP32 will sync on next update.';
+      setTimeout(() => document.getElementById('saveMsg').textContent = '', 3000);
+      refresh();
+    }
+
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let fxMode = 'NORMAL';
+    let fxParticles = [];
+    let fxRaf = 0;
+
+    function resizeFx() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeFx);
+    resizeFx();
+
+    function spawnFxParticle(mode, randomPos) {
+      const w = fxCanvas.width || 1280;
+      const h = fxCanvas.height || 720;
+      if (mode === 'HOT') {
+        const isFlame = Math.random() < 0.35;
+        return {
+          x: Math.random() * w,
+          y: randomPos ? Math.random() * h : h + Math.random() * 40,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: -(2.2 + Math.random() * 4.2),
+          r: isFlame ? (10 + Math.random() * 18) : (2 + Math.random() * 4.5),
+          alpha: 0.45 + Math.random() * 0.55,
+          life: Math.random() * Math.PI * 2,
+          isFlame
+        };
+      }
+      return {
+        x: randomPos ? Math.random() * w : (Math.random() < 0.7 ? Math.random() * w : -20),
+        y: randomPos ? Math.random() * h : -15,
+        vx: 2.2 + Math.random() * 3.8,
+        vy: 2.4 + Math.random() * 3.8,
+        r: 1.8 + Math.random() * 4.2,
+        alpha: 0.4 + Math.random() * 0.55,
+        life: Math.random() * Math.PI * 2
+      };
+    }
+
+    function stepFx() {
+      const w = fxCanvas.width;
+      const h = fxCanvas.height;
+      fxCtx.clearRect(0, 0, w, h);
+      if (fxMode === 'NORMAL') { fxRaf = 0; return; }
+
+      for (let i = 0; i < fxParticles.length; i++) {
+        const p = fxParticles[i];
+        p.life += 0.08;
+        if (fxMode === 'HOT') {
+          p.x += p.vx + Math.sin(p.life) * 0.9;
+          p.y += p.vy;
+          const fade = Math.max(0, Math.min(1, p.y / h));
+          if (p.isFlame) {
+            const g = fxCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+            g.addColorStop(0, `rgba(255,235,120,${(p.alpha * fade * 0.65).toFixed(2)})`);
+            g.addColorStop(0.45, `rgba(255,105,20,${(p.alpha * fade * 0.45).toFixed(2)})`);
+            g.addColorStop(1, 'rgba(220,38,38,0)');
+            fxCtx.fillStyle = g;
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            fxCtx.fill();
+          } else {
+            fxCtx.fillStyle = `rgba(255,${Math.floor(140 + Math.random() * 90)},40,${(p.alpha * fade).toFixed(2)})`;
+            fxCtx.beginPath();
+            fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            fxCtx.fill();
+          }
+          if (p.y < -30) fxParticles[i] = spawnFxParticle('HOT', false);
+        } else {
+          p.x += p.vx + Math.sin(p.life) * 0.8;
+          p.y += p.vy;
+          fxCtx.fillStyle = `rgba(224,242,254,${p.alpha.toFixed(2)})`;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fxCtx.fill();
+          if (p.y > h + 20 || p.x > w + 20) fxParticles[i] = spawnFxParticle('COLD', false);
+        }
+      }
+      fxRaf = requestAnimationFrame(stepFx);
+    }
+
+    function updateWeatherFx(status) {
+      const next = (status === 'HOT' || status === 'COLD') ? status : 'NORMAL';
+      if (next === fxMode) return;
+      fxMode = next;
+      document.body.classList.toggle('fx-hot', next === 'HOT');
+      document.body.classList.toggle('fx-cold', next === 'COLD');
+      if (next === 'NORMAL') {
+        fxParticles = [];
+        return;
+      }
+      const count = next === 'HOT' ? 85 : 120;
+      fxParticles = Array.from({ length: count }, () => spawnFxParticle(next, true));
+      if (!fxRaf) fxRaf = requestAnimationFrame(stepFx);
+    }
+
+    async function pollLoop() {
+      await refresh();
+      setTimeout(pollLoop, 50);
+    }
+    updateGauge(null, 'NORMAL', 35, 20);
+    pollLoop();
+  </script>
+</body>
+</html>
